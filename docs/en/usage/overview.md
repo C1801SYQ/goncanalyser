@@ -108,7 +108,7 @@ a blur reads a kernel's worth of neighbours across the border, so cropping after
 let the surround set the threshold and bleed over the edge. The background you see is the raw
 decoded frame, never processed, so it cannot leak by construction.
 
-`core.pipeline`'s own self-check pins this down: it analyses a region, blanks every pixel
+The ROI test in `tests/test_pipeline.py` pins this down: it analyses a region, blanks every pixel
 outside it, re-analyses, and asserts the metrics are byte-identical — with Otsu and a blur
 switched on, because those are the two operators that leak.
 

@@ -6,7 +6,7 @@ Three jobs beyond painting a pixmap:
   `KeepAspectRatio` and centred, so one axis carries a letterbox offset; zoomed,
   only the visible part is drawn. Getting this wrong puts the Region somewhere
   other than where it was drawn, which is the kind of bug that looks like an
-  off-by-a-bit rather than an error — hence `_demo` below and tests/test_zoom.py.
+  off-by-a-bit rather than an error — hence tests/test_viewer.py and tests/test_zoom.py.
 * **Zoom and pan**, view-only: the worker never hears of it.
 * **Drag out a rectangle**, using `QRubberBand` rather than custom painting.
 
@@ -294,79 +294,3 @@ class Viewer(QLabel):
         x, y = min(start.x(), end.x()), min(start.y(), end.y())
         w, h = abs(end.x() - start.x()) + 1, abs(end.y() - start.y()) + 1
         self.selected.emit(x, y, w, h)
-
-
-def _demo() -> None:
-    """The mapping is the whole risk here: check both letterbox orientations."""
-    from PyQt6.QtWidgets import QApplication
-
-    app = QApplication.instance() or QApplication([])
-    viewer = Viewer()
-    # The layout minimum would silently clamp the resizes below and make every
-    # expected number wrong; the mapping itself is what is under test here.
-    viewer.setMinimumSize(0, 0)
-
-    # Wide widget, 4:3 image -> bars on the left and right.
-    viewer.resize(800, 300)
-    viewer.source_size = QSize(400, 300)  # scale 1.0, ox = 200, oy = 0
-    assert viewer.to_image(QPoint(200, 0)) == QPoint(0, 0), viewer.to_image(QPoint(200, 0))
-    assert viewer.to_image(QPoint(300, 150)) == QPoint(100, 150)
-    # Off the edges clamps into the image rather than going negative or over.
-    assert viewer.to_image(QPoint(0, 0)) == QPoint(0, 0)
-    assert viewer.to_image(QPoint(799, 299)) == QPoint(399, 299)
-
-    # Tall widget, same image -> bars on the top and bottom, and a real scale.
-    viewer.resize(400, 600)
-    viewer.source_size = QSize(400, 300)  # scale 1.0, ox = 0, oy = 150
-    assert viewer.to_image(QPoint(0, 150)) == QPoint(0, 0), viewer.to_image(QPoint(0, 150))
-    assert viewer.to_image(QPoint(40, 190)) == QPoint(40, 40)
-
-    # Scaled down by 2, letterboxed horizontally.
-    viewer.resize(600, 150)
-    viewer.source_size = QSize(400, 300)  # scale 0.5, ox = 200, oy = 0
-    assert viewer.to_image(QPoint(200, 0)) == QPoint(0, 0)
-    assert viewer.to_image(QPoint(300, 50)) == QPoint(200, 100)
-
-    # Every corner of the widget maps inside the image, at any aspect.
-    for w, h in ((800, 300), (400, 600), (600, 150), (137, 991)):
-        viewer.resize(w, h)
-        for px, py in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, h // 2)):
-            got = viewer.to_image(QPoint(px, py))
-            assert 0 <= got.x() < 400 and 0 <= got.y() < 300, (w, h, px, py, got)
-
-    # No frame yet: must answer rather than divide by zero.
-    viewer.source_size = QSize(0, 0)
-    assert viewer.to_image(QPoint(10, 10)) == QPoint(0, 0)
-    viewer.arm(True)
-    assert not viewer.armed, "arming with no frame loaded should not take"
-
-    # Double-click opens a file only while empty, never over a loaded frame.
-    from PyQt6.QtCore import QEvent, QPointF
-    from PyQt6.QtGui import QMouseEvent
-
-    asks = []
-    viewer.open_requested.connect(lambda: asks.append(1))
-
-    def double_click() -> None:
-        viewer.mouseDoubleClickEvent(
-            QMouseEvent(
-                QEvent.Type.MouseButtonDblClick,
-                QPointF(10, 10),
-                Qt.MouseButton.LeftButton,
-                Qt.MouseButton.LeftButton,
-                Qt.KeyboardModifier.NoModifier,
-            )
-        )
-
-    double_click()
-    assert asks == [1], "double-click on the empty placeholder should ask to open"
-    viewer.source_size = QSize(400, 300)
-    double_click()
-    assert asks == [1], "double-click over a loaded frame should not open a dialog"
-
-    print("viewer ok")
-    del app
-
-
-if __name__ == "__main__":
-    _demo()

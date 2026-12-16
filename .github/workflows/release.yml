@@ -35,14 +35,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --no-dev --group build
 
-      # Cheap guard: these are the pure-Python checks the app ships with, and they catch a
-      # broken dependency before twenty minutes of packaging does.
+      # Smoke-test the same five modules before packaging.
       - name: Self-checks
-        shell: bash
-        run: |
-          for m in core.source core.pipeline features.texture features.motion features.report; do
-              uv run --no-dev --group build python -m "$m"
-          done
+        run: >-
+          uv run --group build pytest -q
+          tests/test_source.py tests/test_pipeline.py tests/test_texture.py
+          tests/test_motion.py tests/test_report.py
 
       - name: Build (Linux)
         if: runner.os == 'Linux'

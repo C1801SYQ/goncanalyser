@@ -8,5 +8,5 @@ from .structures import StructuresTab
 
 __all__ = ["AdjustTab", "GlobalTab", "LocalTab", "MotionTab", "StructuresTab"]
 
-# Also the order they appear in, which `base._demo` checks over.
+# Tab order in the controls panel.
 TABS = (AdjustTab, GlobalTab, LocalTab, StructuresTab, MotionTab)

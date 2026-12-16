@@ -13,6 +13,6 @@ it — the rest accept and ignore it so `pipeline.analyse` can call all of them
 through one loop instead of special-casing the one feature that spans frames.
 
 Deliberately not importing the submodules here. `core.pipeline` imports them by
-name, and leaving this file empty keeps `python -m features.color` from dragging
+name, and leaving this file empty keeps `import features.color` from dragging
 in scikit-image and every OpenCV detector to draw one histogram.
 """
