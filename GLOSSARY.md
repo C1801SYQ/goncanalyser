@@ -59,3 +59,9 @@ _Avoid_: ROI (in prose), crop, selection
 How much of the frame the viewer shows, and how large. Changes what you see, never what
 is measured: the same frame gives the same numbers at any Zoom.
 _Avoid_: magnification, Region
+
+**Motion amplification**:
+A view that exaggerates changes over time too small to see by eye, limited to a band of
+frequencies, and shows them on the frame. It is for looking, not measuring: nothing
+downstream reads the amplified frame.
+_Avoid_: magnification, video magnification, EVM (in prose; fine as the label)

@@ -1,5 +1,6 @@
 from dataclasses import replace
 
+import cv2
 import numpy as np
 import pytest
 
@@ -129,3 +130,23 @@ def test_heat_overlay_handles_other_canvas_sizes(base):
     plot = np.zeros((256, 512, 3), np.uint8)
     for op in first.ops:
         op(plot)  # a Histogram-shaped canvas must not be a crash
+
+
+@pytest.mark.parametrize("interval", [1, 2, 3])
+def test_farneback_interval_reports_pixels_per_frame(interval):
+    # A whole-frame translation of a smooth texture, 2 px each frame. Measured
+    # across N frames the displacement is 2N px, but the heat must still read
+    # 2 px/frame (64 grey levels at 32 per px) so the threshold keeps its meaning.
+    rng = np.random.default_rng(0)
+    texture = rng.integers(0, 256, (200, 240)).astype(np.float32)
+    texture = cv2.GaussianBlur(texture, (0, 0), 3)
+    texture = cv2.normalize(texture, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+    s = Settings(motion_algo="Farneback", fb_interval=interval)
+    state = MotionState()
+    heats = [state.at(i).update(np.roll(texture, 2 * i, axis=1), s) for i in range(6)]
+
+    # Until N frames are behind it there is nothing to compare against.
+    for heat in heats[:interval]:
+        assert not heat.any()
+    inner = heats[-1][40:-40, 40:-40]  # away from the wrap-around seam
+    assert np.median(inner) == pytest.approx(64, rel=0.15)

@@ -56,6 +56,9 @@ class MotionTab(Section):
         self.knob("Window (px)", 3, 51, 15, tip="bigger is smoother and less precise",
                   field="fb_winsize", cast=int)
         self.knob("Iterations", 1, 10, 3, field="fb_iterations", cast=int)
+        self.knob("Frame interval", 1, 30, 1,
+                  tip="Farneback only: compare with the frame this many back",
+                  field="fb_interval", cast=int)
         self.knob("LK max points", 1, 1000, 200, tip="corners tracked per frame",
                   field="lk_max_points", cast=int)
         self.knob("LK window (px)", 3, 51, 15, tip="also the size of the disc each "

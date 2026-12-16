@@ -79,7 +79,7 @@ faixa — então é o mais seguro dos dois quando o detalhe importa.
 |---|---|---|---|---|---|
 | Equalisation | `equalisation` | escolha | `None`, `Global`, `Adaptive` | `None` | Roda depois do Gamma, antes do Colour space |
 | Channels | `equalisation_channels` | escolha | `Luminance`, `Per channel` | `Luminance` | Sobre o que a equalização atua |
-| Clip limit | `clip_limit` | float | 1,0 … 10,0 | `2.0` | Só Adaptive. Quanto o contraste pode ser reforçado |
+| Clip limit | `clip_limit` | float | 1,0 … 10,0 | `4.0` | Só Adaptive. Quanto o contraste pode ser reforçado |
 | Tile grid | `tile_grid` | int | 2 … 16 | `8` | Só Adaptive. Blocos por lado |
 
 Deixa o próprio histograma do quadro decidir como espalhar as intensidades, em vez de uma curva
@@ -100,7 +100,7 @@ então com o Colour space em `Grayscale` o resultado é a equalização de livro
 sua própria curva e as cores mudam (solo bege num campo verde fica rosa). Troque a view para
 *Histogram* para ver o histograma achatado.
 
-![Equalização: None, Global e Adaptive (clip 2 e 8) em Luminance, Global por canal](../assets/images/adjust_equalisation.jpg)
+![Equalização: None, Global e Adaptive (clip 4 e 8) em Luminance, Global por canal](../assets/images/adjust_equalisation.jpg)
 
 ### Espaço de cor
 
@@ -768,6 +768,7 @@ procurando por elas.
 | Pyramid levels | `fb_levels` | int | 1 … 8 | `3` | Mais níveis capturam movimento mais rápido |
 | Window (px) | `fb_winsize` | int | 3 … 51 | `15` | Maior é mais suave e menos preciso |
 | Iterations | `fb_iterations` | int | 1 … 10 | `3` | Passes de refinamento por nível |
+| Frame interval | `fb_interval` | int | 1 … 30 | `1` | Só Farneback. O fluxo é medido contra o quadro esse número de quadros atrás e dividido por ele, então o calor continua em px/quadro. O calor é zero até que esse número de quadros tenha sido visto |
 | LK max points | `lk_max_points` | int | 1 … 1000 | `200` | Cantos rastreados por quadro |
 | LK window (px) | `lk_win` | int | 3 … 51 | `15` | Também o tamanho do disco que cada ponto rastreado pinta |
 

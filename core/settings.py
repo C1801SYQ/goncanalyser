@@ -44,7 +44,7 @@ class Settings:
     gamma: float = 1.0  # <1 darkens, >1 lifts shadows
     equalisation: str = "None"  # None | Global | Adaptive
     equalisation_channels: str = "Luminance"  # Luminance | Per channel
-    clip_limit: float = 2.0  # Adaptive only: how far contrast may be boosted
+    clip_limit: float = 4.0  # Adaptive only: how far contrast may be boosted
     tile_grid: int = 8  # Adaptive only: tiles per side
     color_space: str = "BGR"  # BGR | Grayscale | HSV | LAB | HLS
     blur_kind: str = "None"  # None | Gaussian | Median
@@ -153,6 +153,9 @@ class Settings:
     fb_levels: int = 3
     fb_winsize: int = 15
     fb_iterations: int = 3
+    # Farneback measures flow against the frame this many back, then divides by it,
+    # so heat stays in px/frame: slow motion shows without moving the threshold.
+    fb_interval: int = 1
     lk_max_points: int = 200
     lk_win: int = 15
 
