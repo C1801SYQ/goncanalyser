@@ -44,7 +44,7 @@ class AdjustTab(Section):
             "Channels: brightness only, or B, G and R each on its own"
         )
         self.adaptive_equalisation_knobs = (
-            self.knob("Clip limit", 1.0, 10.0, 2.0, 10, "how far contrast may be boosted",
+            self.knob("Clip limit", 1.0, 10.0, 4.0, 10, "how far contrast may be boosted",
                       field="clip_limit"),
             self.knob("Tile grid", 2, 16, 8, tip="tiles per side", field="tile_grid", cast=int),
         )

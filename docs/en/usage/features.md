@@ -80,7 +80,7 @@ monotonic across the whole range — so it is the safer of the two when detail m
 |---|---|---|---|---|---|
 | Equalisation | `equalisation` | choice | `None`, `Global`, `Adaptive` | `None` | Runs after Gamma, before the Colour space |
 | Channels | `equalisation_channels` | choice | `Luminance`, `Per channel` | `Luminance` | What the equalisation acts on |
-| Clip limit | `clip_limit` | float | 1.0 … 10.0 | `2.0` | Adaptive only. How far contrast may be boosted |
+| Clip limit | `clip_limit` | float | 1.0 … 10.0 | `4.0` | Adaptive only. How far contrast may be boosted |
 | Tile grid | `tile_grid` | int | 2 … 16 | `8` | Adaptive only. Tiles per side |
 
 Lets the frame's own histogram decide how to spread its intensities, instead of a fixed curve
@@ -101,7 +101,7 @@ channel** equalises B, G and R separately; under any colour cast each channel ge
 curve and colours shift (beige soil on a green field turns pink). Switch the view to
 *Histogram* to see the flattened histogram.
 
-![Equalisation: None, Global and Adaptive (clip 2 and 8) on Luminance, Global per channel](../assets/images/adjust_equalisation.jpg)
+![Equalisation: None, Global and Adaptive (clip 4 and 8) on Luminance, Global per channel](../assets/images/adjust_equalisation.jpg)
 
 ### Colour space
 
@@ -762,6 +762,7 @@ effect on the background, not the moving thing. Untick to spend nothing looking 
 | Pyramid levels | `fb_levels` | int | 1 … 8 | `3` | More levels catch faster motion |
 | Window (px) | `fb_winsize` | int | 3 … 51 | `15` | Bigger is smoother and less precise |
 | Iterations | `fb_iterations` | int | 1 … 10 | `3` | Refinement passes per level |
+| Frame interval | `fb_interval` | int | 1 … 30 | `1` | Farneback only. Flow is measured against the frame this many back and divided by it, so heat stays in px/frame. Heat is zero until that many frames have been seen |
 | LK max points | `lk_max_points` | int | 1 … 1000 | `200` | Corners tracked per frame |
 | LK window (px) | `lk_win` | int | 3 … 51 | `15` | Also the size of the disc each tracked point paints |
 

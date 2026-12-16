@@ -150,6 +150,8 @@ that is shared: one **Sensitivity** threshold, one noise-removal kernel, one set
 of contours. So the knobs mean the same thing across all six and switching
 algorithm is not re-learning the panel. Optical flow is scaled on the way in —
 8 px/frame reads as full scale, `motion.FLOW_GAIN` if that needs calibrating.
+Farneback's **Frame interval** N compares each frame with the one N back and
+divides the flow by N, so slow motion shows up while heat stays in px/frame.
 
 `Motion mask` is the extracted foreground, `Motion heatmap` is an exponential
 average of the motion over the last N frames, painted with `COLORMAP_JET` and
@@ -174,8 +176,9 @@ export has its own — and reset by three things, all of which happen in normal 
    though — only the carried state is pinned.
 2. **A seek or a backwards step resets it.** The previous frame is no longer the
    previous frame, and differencing across the jump lights up the whole image.
-3. **A changed model resets it** — a different algorithm, or a resized region,
-   leaves a model of the wrong kind or the wrong shape.
+3. **A changed model resets it** — a different algorithm, a resized region, or
+   a new Farneback frame interval leaves a model of the wrong kind, the wrong
+   shape, or the wrong number of frames.
 
 The region needs no special handling here: `adjust` crops before any feature
 runs, so the frame this module sees *is* the region and the heatmap is confined

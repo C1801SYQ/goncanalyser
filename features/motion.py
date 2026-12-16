@@ -24,6 +24,8 @@ the heatmap is localised to it for free.
 """
 
 
+from collections import deque
+
 import cv2
 import numpy as np
 
@@ -59,9 +61,10 @@ def _key(shape, s: Settings) -> tuple:
     """What the carried state is only valid for.
 
     Frame shape (so a resized region invalidates it) plus the parameters that are
-    baked into a background model at construction time. The per-frame knobs —
-    threshold, morphology, the flow parameters — are deliberately absent: they are
-    applied fresh every frame and must stay live while paused.
+    baked into a background model at construction time, and the Farneback
+    interval, which sets how many frames are kept. The per-frame knobs —
+    threshold, morphology, the other flow parameters — are deliberately absent:
+    they are applied fresh every frame and must stay live while paused.
     """
     return (
         shape,
@@ -72,7 +75,14 @@ def _key(shape, s: Settings) -> tuple:
         int(s.knn_history),
         float(s.knn_dist),
         bool(s.knn_shadows),
+        _interval(s),
     )
+
+
+def _interval(s: Settings) -> int:
+    """Farneback's frame interval N, clamped to the knob's 1..30 so a hand-edited
+    settings file cannot make the state hold thousands of frames."""
+    return min(30, max(1, int(s.fb_interval)))
 
 
 def _subtractor(s: Settings):
@@ -102,8 +112,9 @@ class MotionState:
     2. **A jump resets it.** Seeking or stepping backwards means the previous
        frame is no longer the previous frame; differencing against it would light
        up the whole image.
-    3. **A changed model resets it.** Switching algorithm, or moving the region,
-       leaves a model that is either the wrong kind or the wrong shape.
+    3. **A changed model resets it.** Switching algorithm, moving the region, or
+       changing Farneback's frame interval leaves a model that is the wrong kind,
+       the wrong shape, or holding the wrong number of frames.
     """
 
     def __init__(self):
@@ -120,10 +131,11 @@ class MotionState:
         self.pending = int(index)
         return self
 
-    def reset(self, key) -> None:
+    def reset(self, key, depth: int = 2) -> None:
         self.key = key
-        self.prev: np.ndarray | None = None
-        self.prev2: np.ndarray | None = None
+        # The last `depth` grey frames, newest last: [-1] is the previous frame,
+        # [-2] the one before (three-frame diff), [-N] Farneback's interval.
+        self.frames: deque[np.ndarray] = deque(maxlen=depth)
         self.subtractor = None
         self.heat: np.ndarray | None = None  # the accumulator, float32
         self.heat_now: np.ndarray | None = None  # this frame alone, float32
@@ -138,13 +150,13 @@ class MotionState:
 
     def update(self, gray: np.ndarray, s: Settings) -> np.ndarray:
         """This frame's heat, 0..255. The three rules above live here."""
-        key = _key(gray.shape, s)
+        key, depth = _key(gray.shape, s), max(2, _interval(s))
         if key != self.key or self.index is None:
-            self.reset(key)  # rule 3
+            self.reset(key, depth)  # rule 3
         elif self.pending == self.index:
             return self.heat_now  # rule 1
         elif self.pending != self.index + 1:
-            self.reset(key)  # rule 2
+            self.reset(key, depth)  # rule 2
 
         heat = _measure(self, gray, s)
         if self.heat is None:
@@ -154,7 +166,7 @@ class MotionState:
         # ponytail: swap for a deque of frames if a hard cutoff is ever needed.
         cv2.accumulateWeighted(heat, self.heat, 1.0 / max(1, int(s.heat_window)))
 
-        self.prev, self.prev2 = gray, self.prev
+        self.frames.append(gray)
         self.ref, self.centres = self.centres, []
         self.index, self.heat_now = self.pending, heat
         return heat
@@ -170,12 +182,17 @@ def _measure(state: MotionState, gray: np.ndarray, s: Settings) -> np.ndarray:
         fg = state.subtractor.apply(gray, learningRate=float(s.motion_learning))
         return np.where(fg == FOREGROUND, 255.0, 0.0).astype(np.float32)
 
-    if state.prev is None:
+    frames = state.frames
+    if not frames:
         return np.zeros(gray.shape, np.float32)  # first frame: nothing to compare
+    prev = frames[-1]
 
     if s.motion_algo == "Farneback":
+        n = _interval(s)
+        if len(frames) < n:
+            return np.zeros(gray.shape, np.float32)  # not N frames back yet
         flow = cv2.calcOpticalFlowFarneback(
-            state.prev,
+            frames[-n],
             gray,
             None,
             min(0.9, max(0.1, float(s.fb_pyr_scale))),
@@ -186,22 +203,24 @@ def _measure(state: MotionState, gray: np.ndarray, s: Settings) -> np.ndarray:
             1.2,
             0,
         )
-        return np.clip(cv2.magnitude(flow[..., 0], flow[..., 1]) * FLOW_GAIN, 0, 255)
+        # Divided by N so heat stays in px/frame whatever the interval.
+        speed = cv2.magnitude(flow[..., 0], flow[..., 1]) / n
+        return np.clip(speed * FLOW_GAIN, 0, 255)
 
     if s.motion_algo == "Lucas-Kanade":
-        return _sparse_flow(state.prev, gray, s)
+        return _sparse_flow(prev, gray, s)
 
     if s.motion_algo == "Frame difference":
-        return cv2.absdiff(state.prev, gray).astype(np.float32)
+        return cv2.absdiff(prev, gray).astype(np.float32)
 
-    if state.prev2 is None:
+    if len(frames) < 2:
         return np.zeros(gray.shape, np.float32)
     # Three-frame: a pixel counts only where it changed *and* is still changing,
     # which is what removes the ghost a plain difference leaves behind the object.
     # The AND is a per-pixel minimum, not `bitwise_and` — these are grey levels,
     # not flags, and ANDing the bits of 128 and 64 gives 0 for two large changes.
     return cv2.min(
-        cv2.absdiff(state.prev2, state.prev), cv2.absdiff(state.prev, gray)
+        cv2.absdiff(frames[-2], prev), cv2.absdiff(prev, gray)
     ).astype(np.float32)
 
 
