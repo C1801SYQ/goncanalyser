@@ -25,15 +25,10 @@ def source(tmp_path):
 
 
 @pytest.fixture
-def report(source):
+def report(source, collect_steps):
     root, dest, s = source
     steps = write(str(root), s, str(dest), FORMATS)
-    seen, summary = [], None
-    while summary is None:
-        try:
-            seen.append(next(steps))
-        except StopIteration as finished:
-            summary = finished.value
+    seen, summary = collect_steps(steps)
     return root, dest, s, seen, summary
 
 
@@ -86,7 +81,8 @@ def test_motion_exports_rows_and_crops(tmp_path):
     list(
         write(str(clip), Settings(motion_algo="Frame difference"), str(moving), ("csv", "objects"))
     )
-    rows = list(csv.DictReader((moving / "motion.csv").open()))
+    with (moving / "motion.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
     assert rows and set(rows[0]) >= {"frame", "x", "y", "w", "h", "area", "speed"}
     # Frame 0 has nothing to difference against; the ones after it do.
     assert {r["frame"] for r in rows} <= {"1", "2"} and rows[0]["frame"] != "0"

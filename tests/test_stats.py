@@ -10,28 +10,14 @@ pytest.importorskip("matplotlib")
 from dataset.stats import FIGURES, Pixels, analyse
 
 
-def _drain(steps):
-    """Run a generator out and hand back its return value."""
-    while True:
-        try:
-            next(steps)
-        except StopIteration as finished:
-            return finished.value
-
-
 @pytest.fixture(scope="module")
-def analysis(tmp_path_factory):
+def analysis(tmp_path_factory, collect_steps):
     root = tmp_path_factory.mktemp("stats")
     ann_path, images_dir = fixture(root, count=4)
     dest = root / "out"
 
     steps = analyse(ann_path, images_dir, str(dest), n=4, category="square")
-    seen, result = [], None
-    while result is None:
-        try:
-            seen.append(next(steps))
-        except StopIteration as finished:
-            result = finished.value
+    seen, result = collect_steps(steps)
     return dest, seen, result
 
 
@@ -77,19 +63,21 @@ def test_saved_summary(analysis):
     assert json.loads((dest / "summary.json").read_text()) == summary
 
 
-def test_sample_limits_only_pixel_measurements(tmp_path):
+def test_sample_limits_only_pixel_measurements(tmp_path, collect_steps):
     root = tmp_path
     ann_path, images_dir = fixture(root, count=4)
-    one = _drain(analyse(ann_path, images_dir, str(root / "one"), n=1, category="square"))
+    _, one = collect_steps(
+        analyse(ann_path, images_dir, str(root / "one"), n=1, category="square")
+    )
     assert one["summary"]["annotations"] == 4, one["summary"]
     assert one["summary"]["images_measured"] == 1, one["summary"]
 
 
-def test_unknown_class_lists_available_names(tmp_path):
+def test_unknown_class_lists_available_names(tmp_path, collect_steps):
     root = tmp_path
     ann_path, images_dir = fixture(root, count=4)
     try:
-        _drain(analyse(ann_path, images_dir, str(root / "no"), n=1, category="aardvark"))
+        collect_steps(analyse(ann_path, images_dir, str(root / "no"), n=1, category="aardvark"))
     except ValueError as exc:
         assert "square" in str(exc), exc
     else:

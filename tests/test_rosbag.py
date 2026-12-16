@@ -64,15 +64,10 @@ def test_topics_without_metadata(bag):
     assert image_topics(bag) == ["/camera/image"], image_topics(bag)
 
 
-def test_colour_frames_are_extracted_in_order(bag, tmp_path):
+def test_colour_frames_are_extracted_in_order(bag, tmp_path, collect_steps):
     dest = tmp_path / "out"
     steps = extract(bag, "/camera/image", str(dest), fmt="png")
-    seen, result = [], None
-    while result is None:
-        try:
-            seen.append(next(steps))
-        except StopIteration as finished:
-            result = finished.value
+    seen, result = collect_steps(steps)
     assert seen[0][:2] == (1, 3) and seen[-1][:2] == (3, 3), (seen[0], seen[-1])
     assert result["frames"] == 3 and len(result["written"]) == 3, result
 

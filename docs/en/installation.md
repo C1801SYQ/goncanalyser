@@ -260,28 +260,14 @@ saving is not worth the class of bug it introduces.
 
 ## Verifying an install
 
-Every module carries a runnable self-check. They take seconds, need no fixtures, and are the
-fastest way to confirm the environment is sound:
+Run pytest from the repository root. The tests generate their own images and run Qt offscreen. Tests that need optional packages skip when those packages are missing.
 
 ```bash
-uv run python -m core.source        # video, folder and single image all read frame 0
-uv run python -m core.pipeline      # the chain survives every view and every toggle
-uv run python -m features.adjust    # identity is byte-exact; every threshold is binary
-uv run python -m features.color     # known images have known histograms
-uv run python -m features.texture   # HOG length matches the geometry; noise beats flat
-uv run python -m features.keypoints # SIFT is 128-d, ORB is 32-byte, sensitivity monotonic
-uv run python -m features.structure # a synthetic square: 1 contour, 4 corners, 4 lines
-uv run python -m features.motion    # all six see a moving square and none see a still one
-uv run python -m features.report    # JSON and CSV round-trip, driven like ReportThread
-uv run python -m ui.viewer          # widget->image mapping, both letterbox orientations
-uv run python -m ui.controls.base   # groups are siblings; every Settings field has a knob
-uv run python -m ui.progress        # the pie sweeps; hiding the job window keeps it
+uv run pytest
 ```
 
-The `dataset` package builds its own COCO fixture and needs its group:
+To include dataset analysis and ROS 2 bag extraction, run
 
 ```bash
-uv run --group dataset python -m dataset.coco      # polygons and column-major RLE decode
-uv run --group dataset python -m dataset.stats     # mask reads brighter than background
-uv run --group dataset python -m dataset.optimise  # f(θ) corners exact; a study beats defaults
+uv run --group dataset --group rosbag pytest
 ```

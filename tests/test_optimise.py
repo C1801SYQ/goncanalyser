@@ -45,7 +45,7 @@ def test_objective_weights(gt):
 
 
 @pytest.fixture(scope="module")
-def study(tmp_path_factory):
+def study(tmp_path_factory, collect_steps):
     root = tmp_path_factory.mktemp("study")
     ann_path, images_dir = fixture(root, count=3)
     dest = root / "out"
@@ -57,12 +57,7 @@ def study(tmp_path_factory):
     # changes what TPE samples next: real parallelism, at the cost of
     # `seed=0` only pinning the sampler's own draws, not wall-clock timing.
     steps = search(ann_path, images_dir, str(dest), trials=25, n=3, category="square", workers=1)
-    seen, result = [], None
-    while result is None:
-        try:
-            seen.append(next(steps))
-        except StopIteration as finished:
-            result = finished.value
+    seen, result = collect_steps(steps)
     return ann_path, images_dir, dest, seen, result
 
 

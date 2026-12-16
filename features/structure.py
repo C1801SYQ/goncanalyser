@@ -14,7 +14,6 @@ Two inputs are borrowed rather than recomputed, which is the point of the
   magnitude is not one.
 """
 
-from dataclasses import replace
 
 import cv2
 import numpy as np
@@ -222,59 +221,3 @@ def _contours(s: Settings, out) -> None:
                 cv2.rectangle(canvas, (x, y), (x + w, y + h), BOX_COLOR, 1)
 
     out.ops.append(draw)
-
-
-def _demo() -> None:
-    """A synthetic square: every detector must find the thing that is obviously there."""
-    from core.pipeline import Result
-
-    from . import adjust
-
-    frame = np.zeros((200, 200, 3), np.uint8)
-    cv2.rectangle(frame, (50, 50), (150, 150), (255, 255, 255), -1)
-    base = Settings(threshold_kind="Binary", threshold=127)
-
-    def analyse(s):
-        out = Result()
-        adjust.run(frame, s, out)
-        run(adjust.apply(frame, s), s, out)
-        return out
-
-    edges = analyse(replace(base, edge_kind="Canny")).metrics["edge_px"]
-    assert edges > 300, f"a 100px square has ~400px of outline, got {edges}"
-    for kind in EDGES[1:]:
-        got = analyse(replace(base, edge_kind=kind))
-        assert got.canvases["Edges"].shape == frame.shape, kind
-
-    # Four sides, so at least four line segments — Hough usually splits them more.
-    assert analyse(replace(base, hough_kind="Lines", hough_thresh=50)).metrics["lines"] >= 4
-
-    for kind in CORNERS[1:]:
-        found = analyse(replace(base, corner_kind=kind)).metrics["corners"]
-        assert 4 <= found <= 200, f"{kind} found {found} corners on a square"
-
-    got = analyse(replace(base, contours_on=True))
-    assert got.metrics["contours"] == 1, got.metrics
-    row = got.rows["contours"][0]
-    assert abs(row["area"] - 100 * 100) < 500, row
-    assert (row["w"], row["h"]) == (101, 101), row
-    assert got.canvases["Contour mask"].shape == frame.shape
-
-    # A dark square on white is what SimpleBlobDetector looks for by default.
-    inverted = np.full((200, 200, 3), 255, np.uint8)
-    cv2.circle(inverted, (100, 100), 30, (0, 0, 0), -1)
-    out = Result()
-    s = replace(base, blobs_on=True, threshold_kind="None", blob_max_area=20000)
-    adjust.run(inverted, s, out)
-    run(adjust.apply(inverted, s), s, out)
-    assert out.metrics["blobs"] == 1, out.metrics
-
-    # Nothing on measures nothing, and every branch tolerates an empty image.
-    empty = analyse(Settings(edge_kind="Canny", hough_kind="Circles", contours_on=True))
-    assert empty.metrics["circles"] == 0
-
-    print("structure ok")
-
-
-if __name__ == "__main__":
-    _demo()

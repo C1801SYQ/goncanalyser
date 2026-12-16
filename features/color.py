@@ -77,37 +77,3 @@ def run(frame: np.ndarray, s: Settings, out, state=None) -> None:
     out.rows["histogram"] = [
         {"bin": int(b), **{n: int(c) for n, c in zip(names, counts[:, b])}} for b in bins
     ]
-
-
-def _demo() -> None:
-    """Known images have known histograms."""
-    black = np.zeros((32, 32, 3), np.uint8)
-    counts = histograms(black, "RGB")
-    assert counts.shape == (3, 256)
-    assert counts[0, 0] == 32 * 32 and counts[0, 1:].sum() == 0, "all black is bin 0"
-
-    grey = np.full((32, 32, 3), 128, np.uint8)
-    assert histograms(grey, "RGB")[1, 128] == 32 * 32
-
-    for space in SPACES:
-        img = plot(histograms(grey, space), space)
-        assert img.shape == (PLOT_H, PLOT_W, 3) and img.dtype == np.uint8, space
-        assert img.any(), f"{space} drew nothing"
-
-    # A flat grey image: mean 128, zero spread, in every channel that measures
-    # intensity. Guards the bin-centre weighting — a plain row.mean() would give
-    # the mean *count*, which is 4.0 here and obviously wrong.
-    from core.pipeline import Result
-
-    out = Result()
-    run(grey, Settings(hist_space="RGB"), out)
-    assert out.metrics["R_mean"] == 128.0, out.metrics
-    assert out.metrics["R_sd"] == 0.0, out.metrics
-    assert len(out.rows["histogram"]) == 256
-    assert out.canvases["Histogram"].shape == (PLOT_H, PLOT_W, 3)
-
-    print("color ok")
-
-
-if __name__ == "__main__":
-    _demo()

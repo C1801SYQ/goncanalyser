@@ -259,28 +259,14 @@ introduz.
 
 ## Verificando a instalação
 
-Todo módulo carrega uma autoverificação executável. Levam segundos, não precisam de fixtures e
-são o jeito mais rápido de confirmar que o ambiente está íntegro:
+Execute o pytest na raiz do repositório. Os testes geram suas próprias imagens e usam o Qt sem abrir janelas. O pytest pula os testes que dependem de pacotes opcionais ausentes.
 
 ```bash
-uv run python -m core.source        # vídeo, pasta e imagem única leem o quadro 0
-uv run python -m core.pipeline      # a cadeia sobrevive a toda visualização e todo toggle
-uv run python -m features.adjust    # identidade é exata byte a byte; todo limiar é binário
-uv run python -m features.color     # imagens conhecidas têm histogramas conhecidos
-uv run python -m features.texture   # o tamanho do HOG bate com a geometria; ruído supera plano
-uv run python -m features.keypoints # SIFT é 128-d, ORB é 32 bytes, sensibilidade monotônica
-uv run python -m features.structure # um quadrado sintético: 1 contorno, 4 cantos, 4 linhas
-uv run python -m features.motion    # os seis veem um quadrado em movimento e nenhum vê um parado
-uv run python -m features.report    # JSON e CSV fazem ida e volta, dirigidos como ReportThread
-uv run python -m ui.viewer          # mapeamento widget->imagem, nas duas orientações de letterbox
-uv run python -m ui.controls.base   # grupos são irmãos; todo campo de Settings tem um controle
-uv run python -m ui.progress        # a pizza gira; esconder a janela do trabalho a mantém
+uv run pytest
 ```
 
-O pacote `dataset` constrói a própria fixture COCO e precisa do seu grupo:
+Para incluir os testes de análise de dados e de extração de imagens de bags do ROS 2, execute
 
 ```bash
-uv run --group dataset python -m dataset.coco      # polígonos e RLE column-major
-uv run --group dataset python -m dataset.stats     # a máscara lê mais clara que o fundo
-uv run --group dataset python -m dataset.optimise  # cantos de f(θ) exatos; um estudo supera os padrões
+uv run --group dataset --group rosbag pytest
 ```

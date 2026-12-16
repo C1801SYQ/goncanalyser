@@ -109,7 +109,7 @@ um desfoque lê a vizinhança de um kernel além da borda, então recortar depoi
 entorno definir o limiar e vazar pela margem. O fundo que você vê é o quadro decodificado cru,
 nunca processado, então ele não pode vazar por construção.
 
-A autoverificação do `core.pipeline` fixa isso: ela analisa uma região, zera todos os pixels
+O teste de região em `tests/test_pipeline.py` verifica isso. Ele analisa uma região, zera todos os pixels
 fora dela, reanalisa e afirma que as métricas são idênticas byte a byte — com Otsu e um
 desfoque ligados, porque são os dois operadores que vazam.
 
