@@ -1,21 +1,14 @@
 """Zoom in the main viewer: what is on screen, and where a click lands in the frame."""
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QMouseEvent, QWheelEvent
-from PyQt6.QtWidgets import QApplication
 
 from ui.viewer import Viewer
 
-APP = QApplication.instance() or QApplication([])
-
 
 @pytest.fixture
-def viewer():
+def viewer(qapp):
     """An 800x400 viewer showing a 400x200 frame: fit is exactly 2 screen px per frame px."""
     v = Viewer()
     v.setMinimumSize(0, 0)
